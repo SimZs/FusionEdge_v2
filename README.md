@@ -1,6 +1,7 @@
 # FusionEdge V2.0
 
-⚠️ A projekt támogatása megszűnik
+⚠️ **A projekt támogatása megszűnik!!**
+
 A projekt fejlesztése és támogatása befejeződött.
 
 Köszönöm mindenkinek, aki az elmúlt években használta, tesztelte és segítette a fejlesztést.
