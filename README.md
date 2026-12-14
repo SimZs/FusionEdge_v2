@@ -1,6 +1,4 @@
-# FusionEdge V2.0
-
-⚠️ **A projekt támogatása megszűnik!!**
+## ⚠️ **A projekt támogatása megszűnik!!**
 
 A projekt fejlesztése és támogatása befejeződött.
 
@@ -12,6 +10,7 @@ A jelenlegi verziók természetesen továbbra is használhatók, azonban új fun
 
 A projekt GitHub-tárolója 5 nap múlva priváttá válik.
 
+# FusionEdge V2.0
 
 ESP32-S3 alapú internetes rádió, helyi és hálózati lejátszással, valamint kétirányú Bluetooth-audióval. Aktuális kiadás: **v2.0.4**.
 
