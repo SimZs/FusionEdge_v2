@@ -4,11 +4,11 @@ A projekt fejlesztése és támogatása befejeződött.
 
 Köszönöm mindenkinek, aki az elmúlt években használta, tesztelte és segítette a fejlesztést.
 
-A továbbiakban minden fejlesztési kapacitásomat az új generációs FusionBeat internetrádió-projektre összpontosítom.
+A továbbiakban minden fejlesztési kapacitásomat az új generációs **FusionBeat** internetrádió-projektre összpontosítom.
 
 A jelenlegi verziók természetesen továbbra is használhatók, azonban új funkciók, hibajavítások és technikai támogatás már nem várható.
 
-A projekt GitHub-tárolója 5 nap múlva priváttá válik.
+**A projekt GitHub-tárolója 5 nap múlva priváttá válik.**
 
 # FusionEdge V2.0
 
