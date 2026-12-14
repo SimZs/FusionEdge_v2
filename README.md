@@ -1,5 +1,17 @@
 # FusionEdge V2.0
 
+⚠️ A projekt támogatása megszűnik
+A projekt fejlesztése és támogatása befejeződött.
+
+Köszönöm mindenkinek, aki az elmúlt években használta, tesztelte és segítette a fejlesztést.
+
+A továbbiakban minden fejlesztési kapacitásomat az új generációs FusionBeat internetrádió-projektre összpontosítom.
+
+A jelenlegi verziók természetesen továbbra is használhatók, azonban új funkciók, hibajavítások és technikai támogatás már nem várható.
+
+A projekt GitHub-tárolója 5 nap múlva priváttá válik.
+
+
 ESP32-S3 alapú internetes rádió, helyi és hálózati lejátszással, valamint kétirányú Bluetooth-audióval. Aktuális kiadás: **v2.0.4**.
 
 Ez a FusionEdge továbbfejlesztett, PlatformIO/Arduino-alapú firmware-e.
