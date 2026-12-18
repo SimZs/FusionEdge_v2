@@ -8,7 +8,7 @@ A továbbiakban minden fejlesztési kapacitásomat az új generációs **FusionB
 
 A jelenlegi verziók természetesen továbbra is használhatók, azonban új funkciók, hibajavítások és technikai támogatás már nem várható.
 
-**A projekt GitHub-tárolója 2026-12-18-ától priváttá válik.**
+**A projekt GitHub-tárolója 2026-12-31-étól priváttá válik.**
 
 # FusionEdge V2.0
 
