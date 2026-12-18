@@ -40,7 +40,18 @@ constexpr size_t m_frameSizeVORBIS = UINT16_MAX; // OGG length is normally 4080 
 constexpr size_t m_outbuffSize = 4608 * 2;
 constexpr size_t m_resamplesBuffSize = m_outbuffSize * 8; // SRmin: 6KHz -> SRmax: 48K
 
-constexpr size_t AUDIO_STACK_WORDS = 4500;
+// The host passed here has already been separated from path, query and port.
+static const char* icyRequestHeader(const char* host) {
+    constexpr char domain[] = "connectmedia.hu";
+    constexpr size_t n = sizeof(domain) - 1;
+    size_t len = host ? strlen(host) : 0;
+    if (len && host[len - 1] == '.') --len;
+    const bool match = len >= n && (len == n || host[len - n - 1] == '.') &&
+                       strncasecmp(host + len - n, domain, n) == 0;
+    return match ? "Icy-MetaData:0\r\n" : "Icy-MetaData:1\r\n";
+}
+
+constexpr size_t AUDIO_STACK_WORDS = 8192;
 
 // static allocations for Audio task
 StaticTask_t __attribute__((unused)) xAudioTaskBuffer;
@@ -775,8 +786,7 @@ bool Audio::connecttohost(const char* host, const char* user, const char* pwd) {
     rqh.append(path.get());
     rqh.append(" HTTP/1.1\r\n");
     rqh.appendf("Host: {}\r\n", rqh_host.get());
-    rqh.append("Icy-MetaData:1\r\n");
-    //  rqh.append("Icy-MetaData:2\r\n");
+    rqh.append(icyRequestHeader(dismantledHost.hwoe.get()));
     rqh.append("Pragma: no-cache\r\n");
     rqh.append("Cache-Control: no-cache\r\n");
     rqh.append("Range: bytes=0-\r\n");
@@ -910,8 +920,7 @@ bool Audio::httpPrint(const char* host) {
     rqh.append(path.get());
     rqh.append(" HTTP/1.1\r\n");
     rqh.appendf("Host: {}\r\n", rqh_host.get());
-    rqh.append("Icy-MetaData:1\r\n");
-    rqh.append("Icy-MetaData:2\r\n");
+    rqh.append(icyRequestHeader(dismantledHost.hwoe.get()));
     rqh.append("Accept:*/*\r\n");
     rqh.append("User-Agent: VLC/3.0.21 LibVLC/3.0.21 AppleWebKit/537.36 (KHTML, like Gecko)\r\n");
     rqh.append("Accept-Encoding: identity;q=1,*;q=0\r\n");
@@ -5574,9 +5583,9 @@ uint32_t Audio::decodeError(int8_t res, uint8_t* data, int32_t bytesDecoded) {
     }
     if (m_codec == CODEC_MP3) {
         if (res == MP3Decoder::MP3_NEED_RESTART) {
-            info(*this, evt_info, "" ANSI_ESC_RED "Network error" ANSI_ESC_RESET "");
-            connecttohost(m_lastHost.get());
-            return 0;
+            // The decoder task must not reopen the network client's socket.
+            m_f_playing = false;
+            return 1; // discard a byte and look for the next MP3 sync word
         }
     }
     m_f_playing = false;             // seek for new syncword

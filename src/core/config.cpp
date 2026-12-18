@@ -252,6 +252,9 @@ void Config::init() {
     if (store.screensaverMode > SCREENSAVER_VUMETER) {
         saveValue(&store.screensaverMode, static_cast<uint8_t>(SCREENSAVER_COVERART));
     }
+    if (store.btSourceTrimDb < -30 || store.btSourceTrimDb > 0) {
+        saveValue(&store.btSourceTrimDb, static_cast<int8_t>(0));
+    }
     BOOTLOG("CONFIG_VERSION\t%d", store.version);
 
     store.play_mode = store.play_mode & 0b11;
@@ -379,6 +382,9 @@ void Config::_setupVersion() {
             eepromWrite(EEPROM_START, store);
             break;
         }
+        case 14:
+            saveValue(&store.btSourceTrimDb, static_cast<int8_t>(0), true, true);
+            break;
     }
     currentVersion++;
     saveValue(&store.version, currentVersion);
@@ -1733,6 +1739,7 @@ void Config::setDefaults() {
     strlcpy(store.autoWeekendStartTime, "", sizeof(store.autoWeekendStartTime));
     strlcpy(store.autoWeekendStopTime,  "", sizeof(store.autoWeekendStopTime));
     store.btSourceLocalDac = 1;
+    store.btSourceTrimDb = 0;
     store.btAlias[0] = '\0';
     store.lastFmEnabled = false;
     store.lastFmApiKey[0] = '\0';

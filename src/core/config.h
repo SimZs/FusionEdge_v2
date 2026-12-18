@@ -42,7 +42,7 @@
 #    define ESP_ARDUINO_3 1
 #endif
 
-#define CONFIG_VERSION       14
+#define CONFIG_VERSION       15
 #define BT_ALIAS_LENGTH      32
 #define LASTFM_API_KEY_LENGTH 33
 #define VOLCURVE_PATH "/data/volcurve.csv"
@@ -274,6 +274,7 @@ struct config_t {
     // Keep new fields at the end so existing EEPROM offsets remain unchanged.
     char    autoWeekendStartTime[8];
     char    autoWeekendStopTime[8];
+    int8_t  btSourceTrimDb; // Bluetooth TX only, -30..0 dB
 };
 static_assert(EEPROM_START + sizeof(config_t) <= EEPROM_SIZE,
               "Config does not fit in the EEPROM emulation area");

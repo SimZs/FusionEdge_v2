@@ -22,11 +22,7 @@ enum btState_e : uint8_t {
     BT_STATE_DISC       = 4,  // BT_DISC - disconnected
 };
 
-enum btModuleRole_e : uint8_t {
-    BT_ROLE_UNKNOWN = 0,
-    BT_ROLE_SINK,
-    BT_ROLE_SOURCE,
-};
+#include "bt1058_role.h"
 
 enum btSourceOutputMode_e : uint8_t {
     BT_SOURCE_OUTPUT_BLUETOOTH_ONLY = 0,
@@ -374,6 +370,7 @@ class BluetoothPlayer {
     bool           _startupRoleReconcilePending = true;
 
     btState_e _state      = BT_STATE_UNKNOWN;
+    Bt1058RoleProbe _roleProbe;
     btModuleRole_e _moduleRole = BT_ROLE_UNKNOWN;
     int16_t   _moduleI2sCfg = -1;
     int16_t   _moduleAuxCfg = -1;

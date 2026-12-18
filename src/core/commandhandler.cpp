@@ -240,6 +240,15 @@ bool CommandHandler::exec(const char* command, const char* value, uint8_t cid) {
         bluetooth.forgetInputPairedDevice(value, cid);
         return true;
     }
+    if (strEquals(command, "btsourcetrim")) {
+        if (!value || !*value) return false;
+        char* end = nullptr;
+        const long db = strtol(value, &end, 10);
+        if (end == value || *end || db < -30 || db > 0) return false;
+        config.saveValue(&config.store.btSourceTrimDb, static_cast<int8_t>(db));
+        netserver.requestOnChange(GETSYSTEM, cid);
+        return true;
+    }
     if (strEquals(command, "btsourcelocal")) {
         const int requested = atoi(value);
         const uint8_t outputMode = static_cast<uint8_t>(

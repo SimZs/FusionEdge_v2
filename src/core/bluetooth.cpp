@@ -233,6 +233,7 @@ void BluetoothPlayer::begin() {
     _consoleBuf[0] = '\0';
     _consoleCommandPending = false;
     _consoleCommandDeadlineMs = 0;
+    _roleProbe = {};
     _startupProbeStep = 0;
     _nextStartupProbeMs = millis() + 1500U;
     _startupProbeComplete = false;
@@ -580,6 +581,7 @@ const char* BluetoothPlayer::roleTransitionStateName() const {
 }
 
 void BluetoothPlayer::invalidateStartupProbe(uint32_t delayMs) {
+    _roleProbe = {};
     _startupProbeStep = 0;
     _nextStartupProbeMs = millis() + delayMs;
     _startupProbeComplete = false;
@@ -872,17 +874,17 @@ void BluetoothPlayer::serviceRoleTransition() {
 
             if (_moduleRole != _requestedRole) {
                 if (_roleChangeAttempts >= BT_ROLE_SWITCH_MAX_ATTEMPTS) {
-                    failRoleTransition("MODCFG verification failed");
+                    failRoleTransition("role verification failed");
                     return;
                 }
                 ++_roleChangeAttempts;
                 char command[20];
-                snprintf(command, sizeof(command), "AT+MODCFG=%u",
-                         _requestedRole == BT_ROLE_SOURCE ? 1U : 0U);
-                log_i("##[BT-ROLE]# changing MODCFG (attempt %u/%u)",
+                snprintf(command, sizeof(command), "AT+%s=%u",
+                         _roleProbe.key(), _roleProbe.value(_requestedRole));
+                log_i("##[BT-ROLE]# changing %s (attempt %u/%u)", _roleProbe.key(),
                       (unsigned)_roleChangeAttempts,
                       (unsigned)BT_ROLE_SWITCH_MAX_ATTEMPTS);
-                sendAT(command); // MODCFG reboots the module automatically.
+                sendAT(command); // Both role commands reboot the module.
                 invalidateStartupProbe(BT_ROLE_SWITCH_PROBE_DELAY_MS);
                 _roleTransitionState = BT_ROLE_TRANSITION_WAIT_REBOOT;
                 _roleTransitionNextActionMs = now + BT_ROLE_SWITCH_PROBE_DELAY_MS;
@@ -1020,13 +1022,14 @@ void BluetoothPlayer::serviceStartupProbe() {
     if (static_cast<int32_t>(now - _nextStartupProbeMs) < 0) return;
 
     if (_startupProbeStep >= sizeof(queries) / sizeof(queries[0])) {
-        if (_moduleRole != BT_ROLE_UNKNOWN &&
+        if (_moduleRole != BT_ROLE_UNKNOWN && _roleProbe.role() == _moduleRole &&
             _moduleI2sCfg >= 0 && _moduleAuxCfg >= 0) {
             _startupProbeComplete = true;
             log_i("##[BT]# staged startup probe complete: role=%s AUXCFG=%d I2SCFG=%d",
                   _moduleRole == BT_ROLE_SOURCE ? "source" : "sink",
                   (int)_moduleAuxCfg, (int)_moduleI2sCfg);
         } else {
+            _roleProbe = {};
             _startupProbeStep = 0;
             _nextStartupProbeMs = now + 1500U;
             log_w("##[BT]# module startup state incomplete; scheduling read-only retry");
@@ -1034,7 +1037,9 @@ void BluetoothPlayer::serviceStartupProbe() {
         return;
     }
 
-    sendAT(queries[_startupProbeStep++]);
+    const char* query = queries[_startupProbeStep++];
+    _roleProbe.begin(query);
+    sendAT(query);
     _nextStartupProbeMs = now + 350U;
 }
 
@@ -3635,6 +3640,10 @@ void BluetoothPlayer::handleA2dpStatus(uint32_t status) {
 
 void BluetoothPlayer::parseLine(char* line) {
     log_d("##[BT]# RX: %s", line);
+    const auto previousProbeRole = _roleProbe.role();
+    if (!_startupProbeComplete && !_consoleCommandPending) _roleProbe.receive(line);
+    const bool roleReply = previousProbeRole == BT_ROLE_UNKNOWN &&
+                           _roleProbe.role() != BT_ROLE_UNKNOWN;
 
     // The normal parser intentionally keeps routine OK/ERROR and unsupported
     // query replies out of the INFO log. Mirror only the response to a command
@@ -4274,7 +4283,7 @@ void BluetoothPlayer::parseLine(char* line) {
     if (!strncmp(line, "+PROFILE=", 9)) {
         _moduleProfile = static_cast<int32_t>(parseUnsignedValue(line));
         log_i("##[BT]# module profile bitmap: %ld", (long)_moduleProfile);
-        return;
+        if (!roleReply) return;
     }
     if (!strncmp(line, "+NAME=", 6)) {
         const char* reportedName = line + 6;
@@ -4319,11 +4328,8 @@ void BluetoothPlayer::parseLine(char* line) {
         publishInputUiSnapshot(0);
         return;
     }
-    if (!strncmp(line, "+MODCFG=", 8)) {
-        const uint32_t role = parseUnsignedValue(line);
-        const btModuleRole_e reportedRole =
-            role == 0 ? BT_ROLE_SINK
-                      : role == 1 ? BT_ROLE_SOURCE : BT_ROLE_UNKNOWN;
+    if (roleReply) {
+        const btModuleRole_e reportedRole = _roleProbe.role();
         __atomic_store_n(&_moduleRole, reportedRole, __ATOMIC_RELEASE);
         if (!roleTransitionBusy()) {
             __atomic_store_n(&_requestedRole, reportedRole,
@@ -4337,7 +4343,7 @@ void BluetoothPlayer::parseLine(char* line) {
         log_i("##[BT]# module role: %s (%u)",
               _moduleRole == BT_ROLE_SINK ? "sink" :
               _moduleRole == BT_ROLE_SOURCE ? "source" : "unknown",
-              (unsigned)role);
+              _roleProbe.value(reportedRole));
         netserver.btSourceStateToWs(
             0, moduleRoleName(_moduleRole),
             static_cast<uint8_t>(_lastA2dpStatus), _sourceScanActive,
@@ -4405,6 +4411,7 @@ void BluetoothPlayer::parseLine(char* line) {
         _sourceRouteNextActionMs = 0;
         _sourceReconnectAfterEnable = false;
         _sourceReconnectNextActionMs = 0;
+        _roleProbe = {};
         _startupProbeStep = 0;
         _nextStartupProbeMs = millis() + 500U;
         _startupProbeComplete = false;
@@ -5214,10 +5221,19 @@ void BluetoothPlayer::pushSourcePcm(const int32_t* stereo32, size_t frames) {
     uint16_t peakRight = 0;
     uint32_t nonZeroSamples = 0;
 
+    // Q16 amplitudes for 0 through -30 dB. Avoid powf in the PCM callback.
+    static constexpr int32_t gains[] = {
+        65536, 58409, 52057, 46396, 41350, 36854, 32846, 29274,
+        26090, 23253, 20724, 18471, 16462, 14672, 13076, 11654,
+        10387, 9257, 8250, 7353, 6554, 5841, 5206, 4640,
+        4135, 3685, 3285, 2927, 2609, 2325, 2072
+    };
+    const int trim = config.store.btSourceTrimDb;
+    const int32_t gain = gains[trim < -30 ? 30 : trim > 0 ? 0 : -trim];
     for (size_t i = 0; i < accepted; ++i) {
         const uint32_t dst = (writeFrame + static_cast<uint32_t>(i)) & ringMask;
-        const int16_t left = static_cast<int16_t>(stereo32[i * 2] >> 16);
-        const int16_t right = static_cast<int16_t>(stereo32[i * 2 + 1] >> 16);
+        const int16_t left = static_cast<int16_t>((int64_t(stereo32[i * 2]) * gain) >> 32);
+        const int16_t right = static_cast<int16_t>((int64_t(stereo32[i * 2 + 1]) * gain) >> 32);
         _sourcePcmRing[dst * 2] = left;
         _sourcePcmRing[dst * 2 + 1] = right;
 

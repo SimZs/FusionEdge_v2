@@ -1620,7 +1620,7 @@ void NetServer::processQueue() {
             wsBuf + wsPos,
             sizeof(wsBuf) - static_cast<size_t>(wsPos),
             "\"clockttsnostream\": %d, \"clockttsquietenabled\": %d, \"clockttsquietfrom\": \"%s\", \"clockttsquietto\": \"%s\", "
-            "\"lsenabled\": %d, \"lsssena\": %d, \"lsmodel\": %d, \"lsbright\": %d, \"lscount\": %d, \"vustyle\": %d, \"aeq\": %d, \"btsourcelocal\": %u, "
+            "\"lsenabled\": %d, \"lsssena\": %d, \"lsmodel\": %d, \"lsbright\": %d, \"lscount\": %d, \"vustyle\": %d, \"aeq\": %d, \"btsourcelocal\": %u, \"btsourcetrim\": %d, "
             "\"lastfmenabled\": %d, \"lastfmapikey\": \"%s\" }",
             config.store.clockTtsOnlyWhenNoStream,
             config.store.clockTtsQuietHoursEnabled,
@@ -1631,6 +1631,7 @@ void NetServer::processQueue() {
             config.store.vuSpecMode,
             config.store.autoEqEnabled,
             static_cast<unsigned int>(config.store.btSourceLocalDac),
+            static_cast<int>(config.store.btSourceTrimDb),
             config.store.lastFmEnabled,
             config.store.lastFmApiKey
           );

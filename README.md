@@ -12,9 +12,20 @@ A jelenlegi verziók természetesen továbbra is használhatók, azonban új fun
 
 # FusionEdge V2.0
 
-ESP32-S3 alapú internetes rádió, helyi és hálózati lejátszással, valamint kétirányú Bluetooth-audióval. Aktuális kiadás: **v2.0.4**.
+ESP32-S3 alapú internetes rádió, helyi és hálózati lejátszással, valamint kétirányú Bluetooth-audióval. Aktuális kiadás: **v2.0.5**.
 
 Ez a FusionEdge továbbfejlesztett, PlatformIO/Arduino-alapú firmware-e.
+
+## Mi változott a 2.0.5-ben?
+
+- A rádió a `connectmedia.hu` és aldomainjei esetén kikapcsolja a beágyazott ICY-metaadatok kérését. Ezeken az adókon emiatt elmaradhat a streamből érkező dalcím. Más szervereken a rádió továbbra is kéri a metaadatokat.
+- Bizonyos MP3-dekódolási hibáknál a dekóder megkeresi a következő szinkronjelet. A háttérfeladat ilyenkor nem nyit új hálózati kapcsolatot. Az audiofeladat nagyobb vermet kapott.
+- Az FSC-BT1058 szerepváltása a korábbi modulok mellett a v2.1.2-es modulfirmware-t is támogatja. Ha a modul elutasítja a `MODCFG` lekérdezést, a rádió a 171-es és a 339-es `PROFILE` beállítást ismeri fel.
+- A WebUI **BT Output** részében a **Bluetooth output level** csúszkával 0 és −30 dB között csillapíthatod a Bluetooth-kimenetet. A 0 dB a korábbi hangerőt jelenti. A helyi DAC hangereje változatlan marad. A csúszka ötletét és az eredeti megoldást Nagy Jánosnak köszönjük.
+
+**Frissítés v2.0.4-ről**
+
+A firmware mellett a [`data/www/options.html.gz`](data/www/options.html.gz) fájlt is frissítsd a WebUI fájlfeltöltőjével. A fájlt hagyd tömörítve. Indítsd újra a rádiót, majd frissítsd a böngészőben a beállítások oldalát. Teljes törlésre nincs szükség.
 
 ## Mi változott a 2.0.4-ben?
 
